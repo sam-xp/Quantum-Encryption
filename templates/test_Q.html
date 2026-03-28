@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Cryptography Suite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --quantum-primary: #1a365d;
+            --quantum-secondary: #2d3748;
+            --quantum-accent: #4c51bf;
+            --quantum-success: #38a169;
+            --quantum-warning: #d69e2e;
+            --quantum-danger: #e53e3e;
+            --quantum-purple: #6b46c1;
+            --quantum-teal: #319795;
+            --quantum-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --quantum-card: rgba(255, 255, 255, 0.95);
+            --quantum-border: rgba(107, 114, 128, 0.2);
+        }
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 50%, #e2e8f0 100%);
+            min-height: 100vh;
+        }
+        
+        .quantum-header {
+            background: var(--quantum-gradient);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            z-index: 10;
+        }
+        
+        .quantum-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+        
+        .quantum-card {
+            background: var(--quantum-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--quantum-border);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .quantum-btn {
+            background: linear-gradient(135deg, var(--quantum-accent) 0%, var(--quantum-purple) 100%);
+            border: none;
+            color: white;
+            font-weight: 600;
+            letter-spacing: 0.025em;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .quantum-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(76, 81, 191, 0.4);
+        }
+        
+        .quantum-btn:active { transform: translateY(0); }
+        
+        .quantum-btn.secondary {
+            background: linear-gradient(135deg, var(--quantum-teal) 0%, var(--quantum-success) 100%);
+        }
+        
+        .quantum-btn.danger {
+            background: linear-gradient(135deg, var(--quantum-danger) 0%, #c53030 100%);
+        }
+        
+        .quantum-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .quantum-tab {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.8);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+        
+        .quantum-tab.active {
+            background: rgba(255, 255, 255, 0.95);
+            color: var(--quantum-primary);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .quantum-tab:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+        }
+        
+        .quantum-metadata {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-left: 4px solid var(--quantum-accent);
+        }
+        
+        .quantum-input {
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid rgba(107, 114, 128, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .quantum-input:focus {
+            border-color: var(--quantum-accent);
+            box-shadow: 0 0 0 3px rgba(76, 81, 191, 0.1);
+            background: white;
+        }
+        
+        .key-display { 
+            font-family: 'JetBrains Mono', monospace; 
+            white-space: pre-wrap; 
+            word-wrap: break-word;
+            background: #1a202c;
+            color: #68d391;
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid rgba(104, 211, 145, 0.3);
+        }
+        
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin { 
+            0% { transform: rotate(0deg); } 
+            100% { transform: rotate(360deg); } 
+        }
+        
+        .modal-overlay {
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(4px);
+            z-index: 9999;
+        }
+        
+        .modal-container {
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 10000;
+            position: relative;
+        }
+        
+        .scale-95 {
+            transform: scale(0.95);
+        }
+        
+        .scale-100 {
+            transform: scale(1);
+        }
+        
+        .quantum-file-list {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        }
+        
+        .quantum-file-row:hover {
+            background: rgba(76, 81, 191, 0.05);
+        }
+        
+        .quantum-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .quantum-badge.high { background: #d4edda; color: #155724; }
+        .quantum-badge.medium { background: #fff3cd; color: #856404; }
+        .quantum-badge.low { background: #f8d7da; color: #721c24; }
+        
+        .quantum-progress {
+            height: 4px;
+            background: rgba(76, 81, 191, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .quantum-progress-bar {
+            height: 100%;
+            background: var(--quantum-gradient);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Quantum Header -->
+    <header class="quantum-header py-12 relative z-10">
+        <div class="container mx-auto px-4 text-center relative z-10">
+            <h1 class="text-5xl font-extrabold mb-4 tracking-tight">
+                Quantum Cryptography Suite
+            </h1>
+            <p class="text-xl opacity-90 mb-8 max-w-2xl mx-auto">
+                Advanced quantum-enhanced encryption protocols for next-generation security
+            </p>
+            
+            <!-- Tab Navigation -->
+            <div class="flex justify-center space-x-2">
+                <button id="rsa-tab" class="quantum-tab px-6 py-3 rounded-lg font-semibold text-sm active">
+                    Hybrid RSA
+                </button>
+                <button id="qkd-tab" class="quantum-tab px-6 py-3 rounded-lg font-semibold text-sm">
+                    BB84 Protocol
+                </button>
+                <button id="entangle-tab" class="quantum-tab px-6 py-3 rounded-lg font-semibold text-sm">
+                    Entanglement Keys
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container mx-auto px-4 py-12 -mt-6 relative z-20">
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Left Column: Key Generation and Encryption -->
+            <!-- Key Management Section -->
+            <div class="space-y-8">
+                <div class="quantum-card p-8 rounded-2xl">
+                    <div class="flex items-center mb-6">
+                        <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-3.586l5.257-5.257A6 6 0 0117 9z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">Key Generation</h2>
+                            <p class="text-gray-600">Quantum-seeded RSA cryptography</p>
+                        </div>
+                    </div>
+                    
+                    <div id="key-status" class="mb-6 p-4 rounded-lg bg-gray-50 border border-gray-200">
+                        <p class="font-medium text-gray-700">Ready to generate quantum-enhanced keys</p>
+                    </div>
+                    
+                    <div class="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                        <p class="text-sm text-blue-800">
+                            <strong>Security Notice:</strong> Private keys are generated client-side and available for one-time download only. 
+                            Store your private key securely - it cannot be recovered if lost.
+                        </p>
+                    </div>
+                    
+                    <button id="generate-key-btn" class="quantum-btn w-full py-4 rounded-lg font-bold text-lg flex items-center justify-center">
+                        Generate Quantum Keys
+                    </button>
+                    
+                    <!-- Quantum Enhancement Details -->
+                    <div id="quantum-metadata" class="mt-6 quantum-metadata p-6 rounded-lg hidden">
+                        <h4 class="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                            <div class="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                                <svg class="w-4 h-4 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            Quantum Enhancement Details
+                        </h4>
+                        <div id="quantum-info" class="text-sm text-gray-700"></div>
+                    </div>
+                    
+                    <div id="key-display-area" class="mt-6 hidden">
+                        <h3 class="font-bold text-lg mb-3 text-gray-900">Generated Public Key:</h3>
+                        <div id="public-key-display" class="key-display text-xs"></div>
+                        <div id="private-key-download" class="mt-4"></div>
+                    </div>
+                </div>
+                <!-- File Encryption Section -->
+                <div class="quantum-card p-8 rounded-2xl">
+                    <div class="flex items-center mb-6">
+                        <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-teal-600 rounded-xl flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">File Encryption</h2>
+                            <p class="text-gray-600">Secure hybrid encryption</p>
+                        </div>
+                    </div>
+                    
+                    <form id="encrypt-form" class="space-y-6">
+                        <div>
+                            <label for="file-upload" class="block text-sm font-semibold text-gray-700 mb-3">Select File to Encrypt</label>
+                            <input type="file" id="file-upload" class="quantum-input block w-full px-4 py-3 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-semibold hover:file:bg-blue-100" required>
+                        </div>
+                        <button type="submit" id="encrypt-btn" class="quantum-btn secondary w-full py-4 rounded-lg font-bold text-lg flex items-center justify-center" disabled>
+                            Encrypt File
+                        </button>
+                    </form>
+                    <div id="encrypt-status" class="mt-6"></div>
+                </div>
+            </div>
+
+            <!-- Right Column: File List -->
+            <!-- File Management Section -->
+            <div class="quantum-card p-8 rounded-2xl">
+                <div class="flex items-center mb-6">
+                    <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center mr-4">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900">Encrypted Files</h2>
+                        <p class="text-gray-600">Manage your secure files</p>
+                    </div>
+                </div>
+                
+                <div class="quantum-file-list rounded-lg border border-gray-200 overflow-hidden">
+                    <table class="min-w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">File</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Encrypted</th>
+                                <th scope="col" class="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="file-list" class="bg-white divide-y divide-gray-100">
+                            <tr id="no-files-row" class="quantum-file-row">
+                                <td colspan="3" class="px-6 py-8 text-center text-gray-500">
+                                    <div class="flex flex-col items-center">
+                                        <svg class="w-12 h-12 text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                                        </svg>
+                                        <p class="text-sm font-medium">No encrypted files yet</p>
+                                        <p class="text-xs text-gray-400">Upload and encrypt your first file to get started</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- QKD Protocol Section (Hidden by default) -->
+        <div id="qkd-content" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- QKD Key Generation -->
+                <div class="quantum-card p-8 rounded-2xl">
+                    <div class="flex items-center mb-6">
+                        <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">Quantum Key Distribution</h2>
+                            <p class="text-gray-600">BB84 protocol implementation</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-6">Generate shared secret keys using the BB84 quantum protocol. This simulates secure key exchange using quantum mechanics principles.</p>
+                    
+                    <div class="mb-4">
+                        <label for="qkd-key-length" class="block text-sm font-medium text-gray-700 mb-2">Key Length (bits)</label>
+                        <select id="qkd-key-length" class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            <option value="128">128 bits</option>
+                            <option value="256" selected>256 bits</option>
+                            <option value="512">512 bits</option>
+                        </select>
+                    </div>
+                    
+                    <button id="qkd-generate-btn" class="quantum-btn w-full py-4 rounded-lg font-bold text-lg flex items-center justify-center">Generate QKD Key</button>
+                    
+                    <div id="qkd-status" class="mt-6"></div>
+                    
+                    <div id="qkd-metadata" class="mt-6 quantum-metadata p-6 rounded-lg hidden">
+                        <h4 class="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                            <div class="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                                <svg class="w-4 h-4 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            QKD Protocol Details
+                        </h4>
+                        <div id="qkd-info" class="text-sm text-gray-700"></div>
+                    </div>
+                    
+                    <div id="qkd-key-display" class="mt-4 hidden">
+                        <div id="qkd-key-download" class="mt-4"></div>
+                    </div>
+                </div>
+
+                <!-- QKD File Encryption -->
+                <div class="quantum-card p-8 rounded-2xl">
+                    <div class="flex items-center mb-6">
+                        <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">QKD File Encryption</h2>
+                            <p class="text-gray-600">Quantum-secured file protection</p>
+                        </div>
+                    </div>
+                    <form id="qkd-encrypt-form">
+                        <div class="mb-4">
+                            <label for="qkd-file-upload" class="block text-sm font-medium text-gray-700 mb-2">Upload File to Encrypt</label>
+                            <input type="file" id="qkd-file-upload" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100" required>
+                        </div>
+                        <button type="submit" id="qkd-encrypt-btn" class="quantum-btn secondary w-full py-4 rounded-lg font-bold text-lg flex items-center justify-center" disabled>Encrypt with QKD</button>
+                    </form>
+                    <div id="qkd-encrypt-status" class="mt-4 text-center"></div>
+                    
+                    <!-- QKD Decryption Section -->
+                    <div class="mt-8 pt-6 border-t border-gray-200">
+                        <h3 class="text-lg font-bold mb-4 flex items-center">
+                            <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path>
+                                </svg>
+                            </div>
+                            QKD File Decryption
+                        </h3>
+                        <form id="qkd-decrypt-form">
+                            <div class="mb-4">
+                                <label for="qkd-encrypted-file" class="block text-sm font-medium text-gray-700 mb-2">QKD Encrypted File (.qkd)</label>
+                                <input type="file" id="qkd-encrypted-file" accept=".qkd" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" required>
+                            </div>
+                            <div class="mb-4">
+                                <label for="qkd-key-file" class="block text-sm font-medium text-gray-700 mb-2">QKD Key File</label>
+                                <input type="file" id="qkd-key-file" accept=".qkd-key" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100" required>
+                            </div>
+                            <button type="submit" id="qkd-decrypt-btn" class="quantum-btn danger w-full py-4 rounded-lg font-bold text-lg flex items-center justify-center">Decrypt QKD File</button>
+                        </form>
+                        <div id="qkd-decrypt-status" class="mt-4 text-center"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quantum Entanglement Section (Hidden by default) -->
+        <div id="entanglement-content" class="hidden">
+            <div class="max-w-4xl mx-auto">
+                <div class="quantum-card p-8 rounded-2xl">
+                    <div class="flex items-center mb-6">
+                        <div class="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center mr-4">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">Quantum Entanglement</h2>
+                            <p class="text-gray-600">Correlated key generation</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-6">Generate correlated key pairs using quantum entanglement simulation. These keys exhibit quantum correlation properties.</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <div class="mb-4">
+                                <label for="entangle-key-size" class="block text-sm font-medium text-gray-700 mb-2">Key Size (bits)</label>
+                                <select id="entangle-key-size" class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500">
+                                    <option value="128">128 bits</option>
+                                    <option value="256" selected>256 bits</option>
+                                    <option value="512">512 bits</option>
+                                </select>
+                            </div>
+                            
+                            <button id="entangle-generate-btn" class="quantum-btn w-full py-4 rounded-lg font-bold text-lg flex items-center justify-center">Generate Entangled Keys</button>
+                            
+                            <div id="entangle-status" class="mt-4 text-center"></div>
+                        </div>
+                        
+                        <div id="entangle-metadata" class="quantum-metadata p-6 rounded-lg hidden">
+                            <h4 class="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                                <div class="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center mr-3">
+                                    <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
+                                        <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                                Entanglement Details
+                            </h4>
+                            <div id="entangle-info" class="text-sm text-gray-700"></div>
+                        </div>
+                    </div>
+                    
+                    <div id="entangle-keys-display" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4 hidden">
+                        <div id="alice-key-download" class="text-center"></div>
+                        <div id="bob-key-download" class="text-center"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DECRYPTION MODAL (Initially Hidden) -->
+    <div id="decrypt-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 items-center justify-center p-4 hidden" style="z-index: 9999; display: none;">
+        <div class="modal-container quantum-card w-full max-w-lg p-8 rounded-2xl shadow-2xl scale-95" style="z-index: 10000;">
+            <div class="flex justify-between items-center mb-6">
+                <div class="flex items-center">
+                    <div class="w-10 h-10 bg-gradient-to-br from-red-500 to-pink-600 rounded-xl flex items-center justify-center mr-3">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-900">Decrypt File</h2>
+                </div>
+                <button id="close-modal-btn" class="text-gray-400 hover:text-gray-600 text-2xl font-bold">&times;</button>
+            </div>
+            <form id="decrypt-form" class="space-y-6">
+                <p class="text-sm text-gray-600 mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                    <strong>Decryption Process:</strong> Upload your encrypted file and the corresponding private key to restore the original content.
+                </p>
+                <div id="encrypted-file-field" class="mb-4">
+                    <label for="encrypted-file-upload" class="block text-sm font-semibold text-gray-700 mb-3">Encrypted File (.qenc)</label>
+                    <input type="file" id="encrypted-file-upload" accept=".qenc,.enc" class="quantum-input block w-full px-4 py-3 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-purple-50 file:text-purple-700 file:font-semibold hover:file:bg-purple-100" required>
+                </div>
+                <div class="mb-4">
+                    <label for="private-key-upload" class="block text-sm font-semibold text-gray-700 mb-3">Private Key (.pem)</label>
+                    <input type="file" id="private-key-upload" accept=".pem" class="quantum-input block w-full px-4 py-3 rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-red-50 file:text-red-700 file:font-semibold hover:file:bg-red-100" required>
+                </div>
+                <button type="submit" id="decrypt-btn" class="quantum-btn danger w-full py-4 rounded-lg font-bold text-lg flex items-center justify-center">Decrypt and Download</button>
+            </form>
+            <div id="decrypt-status" class="mt-4 text-center"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Tab Management ---
+            const rsaTab = document.getElementById('rsa-tab');
+            const qkdTab = document.getElementById('qkd-tab');
+            const entangleTab = document.getElementById('entangle-tab');
+            
+            const rsaContent = document.querySelector('.grid.grid-cols-1.lg\\:grid-cols-2'); // Original RSA content
+            const qkdContent = document.getElementById('qkd-content');
+            const entanglementContent = document.getElementById('entanglement-content');
+            
+            // --- Element References ---
+            const generateKeyBtn = document.getElementById('generate-key-btn');
+            const keyStatus = document.getElementById('key-status');
+            const privateKeyDownloadDiv = document.getElementById('private-key-download');
+            const publicKeyDisplay = document.getElementById('public-key-display');
+            const keyDisplayArea = document.getElementById('key-display-area');
+            const quantumMetadata = document.getElementById('quantum-metadata');
+            const quantumInfo = document.getElementById('quantum-info');
+            const encryptForm = document.getElementById('encrypt-form');
+            const encryptBtn = document.getElementById('encrypt-btn');
+            const fileUploadInput = document.getElementById('file-upload');
+            const encryptStatus = document.getElementById('encrypt-status');
+            const fileListBody = document.getElementById('file-list');
+            const noFilesRow = document.getElementById('no-files-row');
+            
+            // --- QKD Element References ---
+            const qkdGenerateBtn = document.getElementById('qkd-generate-btn');
+            const qkdKeyLength = document.getElementById('qkd-key-length');
+            const qkdStatus = document.getElementById('qkd-status');
+            const qkdMetadata = document.getElementById('qkd-metadata');
+            const qkdInfo = document.getElementById('qkd-info');
+            const qkdKeyDisplay = document.getElementById('qkd-key-display');
+            const qkdKeyDownload = document.getElementById('qkd-key-download');
+            const qkdEncryptForm = document.getElementById('qkd-encrypt-form');
+            const qkdEncryptBtn = document.getElementById('qkd-encrypt-btn');
+            const qkdFileUpload = document.getElementById('qkd-file-upload');
+            const qkdEncryptStatus = document.getElementById('qkd-encrypt-status');
+            const qkdDecryptForm = document.getElementById('qkd-decrypt-form');
+            const qkdDecryptBtn = document.getElementById('qkd-decrypt-btn');
+            const qkdDecryptStatus = document.getElementById('qkd-decrypt-status');
+            
+            // --- Entanglement Element References ---
+            const entangleGenerateBtn = document.getElementById('entangle-generate-btn');
+            const entangleKeySize = document.getElementById('entangle-key-size');
+            const entangleStatus = document.getElementById('entangle-status');
+            const entangleMetadata = document.getElementById('entangle-metadata');
+            const entangleInfo = document.getElementById('entangle-info');
+            const entangleKeysDisplay = document.getElementById('entangle-keys-display');
+            const aliceKeyDownload = document.getElementById('alice-key-download');
+            const bobKeyDownload = document.getElementById('bob-key-download');
+
+            // --- Decryption Modal Elements ---
+            const decryptModal = document.getElementById('decrypt-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const decryptForm = document.getElementById('decrypt-form');
+            const decryptBtn = document.getElementById('decrypt-btn');
+            const encryptedFileUpload = document.getElementById('encrypted-file-upload');
+            const privateKeyUpload = document.getElementById('private-key-upload');
+            const decryptStatus = document.getElementById('decrypt-status');
+
+            // --- State & Config ---
+            let currentPublicKey = null;
+            let currentQkdKey = null;
+            let encryptedFiles = {}; // Store encrypted file blobs by filename
+            const BASE_API_URL = 'http://127.0.0.1:5000/api';
+            
+            // --- Tab Management ---
+            function switchTab(activeTab, activeContent) {
+                // Reset all tab styles - remove active class from all tabs
+                document.querySelectorAll('.quantum-tab').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                // Hide all content
+                rsaContent.classList.add('hidden');
+                qkdContent.classList.add('hidden');
+                entanglementContent.classList.add('hidden');
+                
+                // Activate selected tab - add active class
+                activeTab.classList.add('active');
+                activeContent.classList.remove('hidden');
+            }
+            
+            rsaTab.addEventListener('click', () => switchTab(rsaTab, rsaContent));
+            qkdTab.addEventListener('click', () => switchTab(qkdTab, qkdContent));
+            entangleTab.addEventListener('click', () => switchTab(entangleTab, entanglementContent));
+
+            // --- File Input Change Listeners (Clear status when new file selected) ---
+            fileUploadInput.addEventListener('change', () => {
+                encryptStatus.innerHTML = '';
+            });
+            
+            qkdFileUpload.addEventListener('change', () => {
+                qkdEncryptStatus.innerHTML = '';
+            });
+
+            // --- Key Generation ---
+            generateKeyBtn.addEventListener('click', async () => {
+                setLoadingState(generateKeyBtn, 'Generating...');
+                keyStatus.innerHTML = '<p class="font-medium text-yellow-700">Generating keys...</p>';
+                keyStatus.className = 'mb-4 p-3 rounded-lg bg-yellow-100 text-center';
+                try {
+                    const response = await fetch(`${BASE_API_URL}/generate-keys`, { method: 'POST' });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Failed to generate keys.');
+                    
+                    keyStatus.innerHTML = '<p class="font-medium text-green-700">Success! Quantum-enhanced key pair generated.</p>';
+                    keyStatus.className = 'mb-4 p-3 rounded-lg bg-green-100 text-center';
+                    currentPublicKey = data.publicKey;
+                    publicKeyDisplay.textContent = data.publicKey;
+                    keyDisplayArea.classList.remove('hidden');
+                    
+                    // Show quantum metadata
+                    if (data.quantumMetadata) {
+                        quantumInfo.innerHTML = `
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                                <div><strong>Entropy Generated:</strong> ${data.quantumMetadata.entropy_bits_generated} bits</div>
+                                <div><strong>Quantum Source:</strong> ${data.quantumMetadata.quantum_source}</div>
+                                <div><strong>Key Size:</strong> ${data.quantumMetadata.key_size} bits</div>
+                                <div><strong>Generated:</strong> ${new Date(data.quantumMetadata.generation_timestamp * 1000).toLocaleString()}</div>
+                                <div class="md:col-span-2"><strong>Entropy Hash:</strong> <code class="bg-gray-200 px-1 rounded text-xs break-all">${data.quantumMetadata.entropy_hash}</code></div>
+                            </div>
+                        `;
+                        quantumMetadata.classList.remove('hidden');
+                    }
+                    
+                    createDownloadLink(data.privateKey, 'private_key.pem', privateKeyDownloadDiv, 'quantum-btn danger');
+                    encryptBtn.disabled = false;
+                } catch (error) {
+                    handleError(keyStatus, error, 'key');
+                } finally {
+                    resetLoadingState(generateKeyBtn, 'Generate New Key Pair');
+                }
+            });
+
+            // --- Encryption ---
+            encryptForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!fileUploadInput.files[0] || !currentPublicKey) return;
+                setLoadingState(encryptBtn, 'Encrypting...');
+                encryptStatus.innerHTML = ''; // Clear any previous download buttons
+                
+                const formData = new FormData();
+                formData.append('file', fileUploadInput.files[0]);
+                formData.append('publicKey', currentPublicKey);
+
+                try {
+                    const response = await fetch(`${BASE_API_URL}/encrypt`, { method: 'POST', body: formData });
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData.error || 'Encryption failed.');
+                    }
+                    const blob = await response.blob();
+                    const filename = `${fileUploadInput.files[0].name}.qenc`;
+                    
+                    // Store the encrypted file blob for later decryption
+                    encryptedFiles[filename] = {
+                        blob: blob,
+                        originalName: fileUploadInput.files[0].name,
+                        timestamp: Date.now()
+                    };
+                    
+                    createDownloadLink(blob, filename, encryptStatus, 'quantum-btn secondary', `Download ${filename}`);
+                    addFileToList(filename);
+                    
+                    // Reset form and clear after download
+                    encryptForm.reset();
+                    setTimeout(() => {
+                        encryptStatus.innerHTML = '';
+                    }, 5000); // Clear download button after 5 seconds
+                } catch (error) {
+                    handleError(encryptStatus, error, 'encrypt');
+                } finally {
+                    resetLoadingState(encryptBtn, 'Encrypt File');
+                }
+            });
+
+            // --- QKD Key Generation ---
+            qkdGenerateBtn.addEventListener('click', async () => {
+                setLoadingState(qkdGenerateBtn, 'Generating QKD Key...');
+                qkdStatus.innerHTML = '';
+                
+                const keyLength = parseInt(qkdKeyLength.value);
+                
+                try {
+                    const response = await fetch(`${BASE_API_URL}/qkd/generate-key`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ keyLength })
+                    });
+                    
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'QKD key generation failed.');
+                    
+                    currentQkdKey = data.sharedKey;
+                    
+                    // Show QKD metadata
+                    const metadata = data.qkdMetadata;
+                    qkdInfo.innerHTML = `
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                            <div><strong>Protocol:</strong> ${metadata.protocol}</div>
+                            <div><strong>Key Length:</strong> ${metadata.key_length} bits</div>
+                            <div><strong>Bits Transmitted:</strong> ${metadata.bits_transmitted}</div>
+                            <div><strong>Bits Sifted:</strong> ${metadata.bits_sifted}</div>
+                            <div><strong>Sifting Rate:</strong> ${(metadata.sifting_rate * 100).toFixed(1)}%</div>
+                            <div><strong>Error Rate:</strong> ${(metadata.estimated_error_rate * 100).toFixed(2)}%</div>
+                            <div><strong>Security Level:</strong> <span class="px-2 py-1 rounded text-xs ${
+                                metadata.security_level === 'high' ? 'bg-green-100 text-green-800' :
+                                metadata.security_level === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                                'bg-red-100 text-red-800'
+                            }">${metadata.security_level.toUpperCase()}</span></div>
+                        </div>
+                    `;
+                    qkdMetadata.classList.remove('hidden');
+                    
+                    // Create key download
+                    const keyBlob = new Blob([currentQkdKey], { type: 'application/octet-stream' });
+                    createDownloadLink(keyBlob, 'qkd_shared_key.qkd-key', qkdKeyDownload, 'quantum-btn', 'Download QKD Key');
+                    qkdKeyDisplay.classList.remove('hidden');
+                    
+                    // Enable encryption
+                    qkdEncryptBtn.disabled = false;
+                    
+                    showMessage('QKD key generated successfully!', 'success', qkdStatus);
+                } catch (error) {
+                    handleError(qkdStatus, error, 'QKD key generation');
+                } finally {
+                    resetLoadingState(qkdGenerateBtn, 'Generate QKD Key');
+                }
+            });
+
+            // --- QKD Encryption ---
+            qkdEncryptForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!qkdFileUpload.files[0] || !currentQkdKey) return;
+                
+                setLoadingState(qkdEncryptBtn, 'Encrypting...');
+                qkdEncryptStatus.innerHTML = ''; // Clear any previous download buttons
+                
+                const formData = new FormData();
+                formData.append('file', qkdFileUpload.files[0]);
+                formData.append('qkdKey', currentQkdKey);
+                
+                try {
+                    const response = await fetch(`${BASE_API_URL}/qkd/encrypt`, { method: 'POST', body: formData });
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData.error || 'QKD encryption failed.');
+                    }
+                    
+                    const blob = await response.blob();
+                    const filename = `${qkdFileUpload.files[0].name}.qkd`;
+                    createDownloadLink(blob, filename, qkdEncryptStatus, 'quantum-btn secondary', `Download ${filename}`);
+                    
+                    // Reset form and clear after download
+                    qkdEncryptForm.reset();
+                    setTimeout(() => {
+                        qkdEncryptStatus.innerHTML = '';
+                    }, 5000); // Clear download button after 5 seconds
+                } catch (error) {
+                    handleError(qkdEncryptStatus, error, 'QKD encryption');
+                } finally {
+                    resetLoadingState(qkdEncryptBtn, 'Encrypt with QKD');
+                }
+            });
+
+            // --- QKD Decryption ---
+            console.log('Setting up QKD decrypt form listener');
+            console.log('qkdDecryptForm element:', qkdDecryptForm);
+            
+            qkdDecryptForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                console.log('QKD Decrypt form submitted');
+                
+                const qkdFile = document.getElementById('qkd-encrypted-file').files[0];
+                const qkdKeyFile = document.getElementById('qkd-key-file').files[0];
+                
+                console.log('QKD File:', qkdFile);
+                console.log('QKD Key File:', qkdKeyFile);
+                
+                if (!qkdFile || !qkdKeyFile) {
+                    showMessage('Please select both QKD encrypted file and key file.', 'error', qkdDecryptStatus);
+                    return;
+                }
+                
+                setLoadingState(qkdDecryptBtn, 'Decrypting...');
+                qkdDecryptStatus.innerHTML = '';
+                
+                try {
+                    // Read the key file content
+                    console.log('Reading key file content...');
+                    const keyFileContent = await readFileAsText(qkdKeyFile);
+                    console.log('Key file content read, length:', keyFileContent.length);
+                    
+                    const formData = new FormData();
+                    formData.append('qkdFile', qkdFile);
+                    formData.append('qkdKey', keyFileContent);
+                    
+                    console.log('Sending decrypt request...');
+                    const response = await fetch(`${BASE_API_URL}/qkd/decrypt`, { 
+                        method: 'POST', 
+                        body: formData 
+                    });
+                    
+                    console.log('Decrypt response:', response.status);
+                    
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData.error || 'QKD decryption failed.');
+                    }
+                    
+                    const blob = await response.blob();
+                    const originalFilename = qkdFile.name.replace('.qkd', '');
+                    console.log('Creating download link for:', originalFilename);
+                    console.log('Blob size:', blob.size);
+                    
+                    // Clear status and create download link
+                    qkdDecryptStatus.innerHTML = '';
+                    
+                    // Create a more visible download section
+                    const downloadSection = document.createElement('div');
+                    downloadSection.className = 'mt-4 p-4 bg-green-50 border border-green-200 rounded-lg';
+                    downloadSection.innerHTML = `
+                        <div class="flex items-center mb-2">
+                            <svg class="w-5 h-5 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            <span class="text-green-800 font-medium">Decryption Successful!</span>
+                        </div>
+                        <p class="text-sm text-green-700 mb-3">Your file has been decrypted. Click below to download:</p>
+                    `;
+                    
+                    // Create download button
+                    const downloadBtn = document.createElement('a');
+                    const url = URL.createObjectURL(blob);
+                    downloadBtn.href = url;
+                    downloadBtn.download = originalFilename;
+                    downloadBtn.className = 'inline-block bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg text-center w-full transition duration-200';
+                    downloadBtn.innerHTML = `
+                        <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        Download ${originalFilename}
+                    `;
+                    
+                    downloadSection.appendChild(downloadBtn);
+                    qkdDecryptStatus.appendChild(downloadSection);
+                    
+                    // Auto-cleanup URL after some time
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                    
+                    qkdDecryptForm.reset();
+                } catch (error) {
+                    console.error('QKD Decryption error:', error);
+                    handleError(qkdDecryptStatus, error, 'QKD decryption');
+                } finally {
+                    resetLoadingState(qkdDecryptBtn, 'Decrypt QKD File');
+                }
+            });
+            
+            // Debug: Also add a click listener to the button itself
+            qkdDecryptBtn.addEventListener('click', (e) => {
+                console.log('QKD Decrypt button clicked');
+            });
+
+            // --- Entanglement Key Generation ---
+            entangleGenerateBtn.addEventListener('click', async () => {
+                setLoadingState(entangleGenerateBtn, 'Generating Entangled Keys...');
+                entangleStatus.innerHTML = '';
+                
+                const keySize = parseInt(entangleKeySize.value);
+                
+                try {
+                    const response = await fetch(`${BASE_API_URL}/entanglement/generate-keys`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ keySize })
+                    });
+                    
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Entanglement key generation failed.');
+                    
+                    // Show entanglement metadata
+                    const metadata = data.entanglementMetadata;
+                    entangleInfo.innerHTML = `
+                        <div class="grid grid-cols-1 gap-2 text-xs">
+                            <div><strong>Protocol:</strong> ${metadata.protocol}</div>
+                            <div><strong>Key Size:</strong> ${metadata.key_size} bits</div>
+                            <div><strong>Alice Key Length:</strong> ${metadata.alice_key_length} bits</div>
+                            <div><strong>Bob Key Length:</strong> ${metadata.bob_key_length} bits</div>
+                            <div><strong>Correlation:</strong> ${(metadata.correlation * 100).toFixed(1)}%</div>
+                            <div><strong>Generated:</strong> ${new Date(metadata.generation_timestamp * 1000).toLocaleString()}</div>
+                        </div>
+                    `;
+                    entangleMetadata.classList.remove('hidden');
+                    
+                    // Create key downloads
+                    const aliceKeyBlob = new Blob([data.aliceKey], { type: 'application/octet-stream' });
+                    const bobKeyBlob = new Blob([data.bobKey], { type: 'application/octet-stream' });
+                    
+                    createDownloadLink(aliceKeyBlob, 'alice_entangled_key.ent', aliceKeyDownload, 'quantum-btn', 'Download Alice Key');
+                    createDownloadLink(bobKeyBlob, 'bob_entangled_key.ent', bobKeyDownload, 'quantum-btn secondary', 'Download Bob Key');
+                    
+                    entangleKeysDisplay.classList.remove('hidden');
+                    
+                    showMessage('Entangled keys generated successfully!', 'success', entangleStatus);
+                } catch (error) {
+                    handleError(entangleStatus, error, 'Entanglement key generation');
+                } finally {
+                    resetLoadingState(entangleGenerateBtn, 'Generate Entangled Keys');
+                }
+            });
+
+            // --- Decryption ---
+            let currentEncryptedFile = null;
+            let currentEncryptedFilename = null;
+            
+            fileListBody.addEventListener('click', (e) => {
+                if (e.target.classList.contains('decrypt-link') || e.target.closest('.decrypt-link')) {
+                    e.preventDefault();
+                    
+                    // Get the filename from the row
+                    const row = e.target.closest('tr');
+                    const filenameElement = row.querySelector('.text-sm.font-medium');
+                    const filename = filenameElement.textContent;
+                    
+                    // Check if we have the encrypted file stored
+                    if (encryptedFiles[filename]) {
+                        currentEncryptedFile = encryptedFiles[filename].blob;
+                        currentEncryptedFilename = filename;
+                        
+                        // Show info in modal
+                        const fileInfo = document.createElement('div');
+                        fileInfo.id = 'auto-selected-file-info';
+                        fileInfo.className = 'mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg';
+                        fileInfo.innerHTML = `
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <div>
+                                    <div class="text-sm font-medium text-blue-900">File Auto-Selected: ${filename}</div>
+                                    <div class="text-xs text-blue-700">Original: ${encryptedFiles[filename].originalName}</div>
+                                </div>
+                            </div>
+                        `;
+                        
+                        // Insert file info before the form
+                        const form = document.getElementById('decrypt-form');
+                        const existingInfo = document.getElementById('auto-selected-file-info');
+                        if (existingInfo) {
+                            existingInfo.remove();
+                        }
+                        form.parentNode.insertBefore(fileInfo, form);
+                        
+                        // Hide the encrypted file upload field
+                        const encFileField = document.getElementById('encrypted-file-field');
+                        if (encFileField) {
+                            encFileField.style.display = 'none';
+                            // Remove required attribute when auto-populated
+                            encryptedFileUpload.removeAttribute('required');
+                        }
+                    } else {
+                        currentEncryptedFile = null;
+                        currentEncryptedFilename = null;
+                        
+                        // Remove any existing info
+                        const existingInfo = document.getElementById('auto-selected-file-info');
+                        if (existingInfo) {
+                            existingInfo.remove();
+                        }
+                        
+                        // Show the file upload field
+                        const encFileField = document.getElementById('encrypted-file-field');
+                        if (encFileField) {
+                            encFileField.style.display = 'block';
+                            // Restore required attribute
+                            encryptedFileUpload.setAttribute('required', 'required');
+                        }
+                    }
+                    
+                    openModal();
+                }
+            });
+
+            closeModalBtn.addEventListener('click', closeModal);
+            decryptModal.addEventListener('click', (e) => {
+                if (e.target === decryptModal) closeModal();
+            });
+
+            decryptForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                // Use current encrypted file if available, otherwise require upload
+                const encryptedFile = currentEncryptedFile 
+                    ? new File([currentEncryptedFile], currentEncryptedFilename, { type: 'application/octet-stream' })
+                    : encryptedFileUpload.files[0];
+                
+                const privateKey = privateKeyUpload.files[0];
+                
+                if (!encryptedFile || !privateKey) {
+                    showMessage('Please provide the private key file.', 'error', decryptStatus);
+                    return;
+                }
+                
+                setLoadingState(decryptBtn, 'Decrypting...');
+                decryptStatus.innerHTML = '';
+
+                const formData = new FormData();
+                formData.append('encryptedFile', encryptedFile);
+                formData.append('privateKey', privateKey);
+
+                try {
+                    const response = await fetch(`${BASE_API_URL}/decrypt`, { method: 'POST', body: formData });
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData.error || 'Decryption failed.');
+                    }
+                    const blob = await response.blob();
+                    
+                    // Get original filename
+                    let filename = "decrypted_file";
+                    if (currentEncryptedFilename && encryptedFiles[currentEncryptedFilename]) {
+                        filename = encryptedFiles[currentEncryptedFilename].originalName;
+                    } else {
+                        const contentDisposition = response.headers.get('content-disposition');
+                        if (contentDisposition) {
+                            const match = contentDisposition.match(/filename="(.+)"/);
+                            if (match) filename = match[1];
+                        }
+                    }
+                    
+                    // Automatically download the decrypted file
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    
+                    // Show success message
+                    showMessage(`✓ File decrypted successfully! Download started: ${filename}`, 'success', decryptStatus);
+                    
+                    // Reset and close after a short delay
+                    setTimeout(() => {
+                        decryptForm.reset();
+                        closeModal();
+                        currentEncryptedFile = null;
+                        currentEncryptedFilename = null;
+                    }, 2000);
+                    
+                } catch (error) {
+                    handleError(decryptStatus, error, 'decrypt');
+                } finally {
+                    resetLoadingState(decryptBtn, 'Decrypt File');
+                }
+            });
+
+            // --- UI Helper Functions ---
+            function openModal() {
+                decryptModal.classList.remove('hidden');
+                decryptModal.style.display = 'flex';
+                setTimeout(() => {
+                    const container = decryptModal.querySelector('.modal-container');
+                    if (container) {
+                        container.classList.remove('scale-95');
+                        container.classList.add('scale-100');
+                    }
+                }, 10);
+                decryptForm.reset();
+                decryptStatus.innerHTML = '';
+                document.body.style.overflow = 'hidden'; // Prevent background scrolling
+            }
+
+            function closeModal() {
+                const container = decryptModal.querySelector('.modal-container');
+                if (container) {
+                    container.classList.remove('scale-100');
+                    container.classList.add('scale-95');
+                }
+                setTimeout(() => {
+                    decryptModal.classList.add('hidden');
+                    decryptModal.style.display = 'none';
+                }, 300);
+                
+                // Reset file field visibility and state
+                const encFileField = document.getElementById('encrypted-file-field');
+                if (encFileField) {
+                    encFileField.style.display = 'block';
+                    encryptedFileUpload.setAttribute('required', 'required');
+                }
+                
+                // Remove auto-selected file info
+                const existingInfo = document.getElementById('auto-selected-file-info');
+                if (existingInfo) {
+                    existingInfo.remove();
+                }
+                
+                // Clear current file reference
+                currentEncryptedFile = null;
+                currentEncryptedFilename = null;
+                
+                // Clear all status/download areas
+                encryptStatus.innerHTML = '';
+                qkdEncryptStatus.innerHTML = '';
+                decryptStatus.innerHTML = '';
+                
+                document.body.style.overflow = ''; // Restore scrolling
+            }
+
+            function addFileToList(filename) {
+                if (noFilesRow) noFilesRow.remove();
+                const date = new Date().toLocaleDateString();
+                const time = new Date().toLocaleTimeString();
+                const newRow = document.createElement('tr');
+                newRow.className = 'quantum-file-row';
+                newRow.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="text-sm font-medium text-gray-900">${filename}</div>
+                                <div class="text-xs text-gray-500">Quantum encrypted</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${date}</div>
+                        <div class="text-xs text-gray-500">${time}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <a href="#" class="decrypt-link quantum-btn inline-flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path>
+                            </svg>
+                            Decrypt
+                        </a>
+                    </td>`;
+                fileListBody.appendChild(newRow);
+            }
+
+            function createDownloadLink(content, filename, container, buttonClass, text) {
+                container.innerHTML = '';
+                const blob = content instanceof Blob ? content : new Blob([content], { type: 'application/octet-stream' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.textContent = text || `Download ${filename}`;
+                a.className = `${buttonClass} inline-block text-center w-full py-3 px-6 rounded-lg font-bold`;
+                container.appendChild(a);
+            }
+
+            function setLoadingState(button, text) {
+                button.disabled = true;
+                button.innerHTML = `<span class="spinner"></span>${text}`;
+            }
+
+            function resetLoadingState(button, text) {
+                button.disabled = false;
+                button.innerHTML = text;
+            }
+
+            function handleError(element, error, type) {
+                console.error(`Error during ${type}:`, error);
+                element.innerHTML = `<p class="font-medium text-red-700 p-2 bg-red-100 rounded-md">Error: ${error.message}</p>`;
+            }
+            
+            function showMessage(message, type, element) {
+                const colors = {
+                    success: 'text-green-700 bg-green-100',
+                    info: 'text-blue-700 bg-blue-100',
+                    warning: 'text-yellow-700 bg-yellow-100',
+                    error: 'text-red-700 bg-red-100'
+                };
+                element.innerHTML = `<p class="font-medium ${colors[type] || colors.info} p-2 rounded-md">${message}</p>`;
+            }
+            
+            function readFileAsText(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.onerror = (e) => reject(new Error('Failed to read file'));
+                    reader.readAsText(file);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

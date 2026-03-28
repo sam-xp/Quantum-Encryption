@@ -1,0 +1,6 @@
+[2026-01-14T18:24:38.625651] TEST_EMIT user=13 session=105 connected_users={13: 'pgFNChW3ZwfxwxnmAAAB'} rooms_keys=[] session_members=None user_members=None
+[2026-01-14T18:26:14.288196] TEST_EMIT user=10 session=106 connected_users={10: 't2Q50MdOvERt4RpQAAAD'} rooms_keys=[] session_members=None user_members=None
+[2026-01-14T18:28:47.009995] TEST_EMIT user=13 session=107 connected_users={13: 'WVbOucTgK1kECncZAAAF'} rooms_keys=[] session_members=None user_members=None
+[2026-01-14T18:30:55.842995] TEST_EMIT user=10 session=108 connected_users={10: 'Xek2JF5i2TuSE3cPAAAH'} rooms_keys=[] session_members=None user_members=None
+[2026-01-14T18:33:33.479437] TEST_EMIT user=13 session=109 connected_users={13: 'HTjCLagOu9Fsh0iwAAAJ'} rooms_keys=[] session_members=None user_members=None
+[2026-01-14T18:35:22.392803] TEST_EMIT user=10 session=110 connected_users={10: 'Zg-Le96n9a8PG9Q8AAAL'} rooms_keys=[] session_members=None user_members=None
